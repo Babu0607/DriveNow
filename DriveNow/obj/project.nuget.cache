@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "iI3Ndf48HrY=",
+  "success": true,
+  "projectFilePath": "/Users/babu/Documents/DriveNow/DriveNow/DriveNow.csproj",
+  "expectedPackageFiles": [
+    "/Users/babu/.nuget/packages/microsoft.aspnetcore.app.internal.assets/10.0.2/microsoft.aspnetcore.app.internal.assets.10.0.2.nupkg.sha512"
+  ],
+  "logs": []
+}
