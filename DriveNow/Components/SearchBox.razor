@@ -1,5 +1,43 @@
-<h3>SearchBox</h3>
+<div class="input-group">
+    <span class="input-group-text bg-white">
+        <i class="bi bi-search text-muted" aria-hidden="true"></i>
+    </span>
+    <input type="text"
+           class="form-control"
+           placeholder="@Placeholder"
+           aria-label="@Placeholder"
+           value="@SearchTerm"
+           @oninput="OnInput" />
+    @if (!string.IsNullOrWhiteSpace(SearchTerm))
+    {
+        <button type="button"
+                class="btn btn-outline-secondary"
+                title="Clear search"
+                @onclick="ClearSearch">
+            Clear
+        </button>
+    }
+</div>
 
-@code {
-    
+@code
+{
+    [Parameter]
+    public string SearchTerm { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> SearchTermChanged { get; set; }
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Search...";
+
+    private Task OnInput(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? string.Empty;
+        return SearchTermChanged.InvokeAsync(value);
+    }
+
+    private Task ClearSearch()
+    {
+        return SearchTermChanged.InvokeAsync(string.Empty);
+    }
 }

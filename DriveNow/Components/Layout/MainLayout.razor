@@ -1,16 +1,23 @@
 ﻿@inherits LayoutComponentBase
+@inject AuthService AuthService
 
 <div class="page">
     <div class="sidebar">
-        <NavMenu/>
+        <NavMenu />
     </div>
 
     <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+        <div class="top-row px-4 d-flex justify-content-between align-items-center">
+            <span class="fw-semibold text-secondary">DriveNow — Car Rental Management System</span>
+            @if (AuthService.IsAuthenticated)
+            {
+                <span class="badge bg-light text-dark border">
+                    @AuthService.CurrentFullName (@AuthService.CurrentRole)
+                </span>
+            }
         </div>
 
-        <article class="content px-4">
+        <article class="content px-4 py-4">
             @Body
         </article>
     </main>

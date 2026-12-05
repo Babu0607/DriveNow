@@ -1,0 +1,29 @@
+.location-card {
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.location-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.08) !important;
+}
+
+.location-card-icon,
+.location-modal-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+}
+
+.location-empty-icon {
+    width: 64px;
+    height: 64px;
+}
+
+.location-modal-backdrop {
+    background-color: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.location-map-frame {
+    height: 260px;
+}

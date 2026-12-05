@@ -1,5 +1,227 @@
-<h3>Dashboard</h3>
+@page "/dashboard"
+@inject AuthService AuthService
+@inject CarService CarService
+@inject BookingService BookingService
+@inject LocationService LocationService
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard - DriveNow</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Dashboard</h2>
+        <p class="text-muted mb-0">Fleet overview, active rentals, and branch locations.</p>
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm" disabled="@_isLoading" @onclick="LoadDashboardAsync">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
+    </button>
+</div>
+
+<AppAlert Title="Data Load Warning"
+          Message="@_errorMessage"
+          Type="warning"
+          OnDismiss="() => _errorMessage = null" />
+
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="text-muted mt-2">Loading dashboard metrics...</p>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <DashboardCard Title="Total Cars"
+                           Value="@_cars.Count.ToString()"
+                           Subtitle="Registered vehicles in fleet"
+                           BadgeText="Fleet"
+                           AccentColor="primary" />
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <DashboardCard Title="Available Cars"
+                           Value="@AvailableCarsCount.ToString()"
+                           Subtitle="@($"{UnavailableCarsCount} currently unavailable")"
+                           BadgeText="Ready"
+                           AccentColor="success" />
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <DashboardCard Title="Active Bookings"
+                           Value="@ActiveBookingsCount.ToString()"
+                           Subtitle="@($"{_bookings.Count} total bookings recorded")"
+                           BadgeText="Rentals"
+                           AccentColor="warning" />
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <DashboardCard Title="Total Locations"
+                           Value="@_locations.Count.ToString()"
+                           Subtitle="Active pickup & return branches"
+                           BadgeText="Branches"
+                           AccentColor="info" />
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                    <h5 class="fw-bold mb-0">Recent & Upcoming Bookings</h5>
+                    <a href="/bookings" class="btn btn-sm btn-outline-primary">View All Bookings</a>
+                </div>
+                <div class="card-body p-0">
+                    @if (RecentBookings.Count == 0)
+                    {
+                        <div class="p-4 text-center text-muted">
+                            No bookings found yet. <a href="/bookings">Create a booking</a> to get started.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Customer</th>
+                                        <th>Vehicle</th>
+                                        <th>Location</th>
+                                        <th>Dates</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var booking in RecentBookings)
+                                    {
+                                        var car = _cars.FirstOrDefault(c => c.Id == booking.CarId);
+                                        var location = _locations.FirstOrDefault(l => l.Id == booking.LocationId);
+                                        var isActive = booking.EndDate.Date >= DateTime.Today;
+                                        <tr>
+                                            <td class="fw-semibold">#@booking.Id</td>
+                                            <td>@booking.CustomerName</td>
+                                            <td>
+                                                @if (car is not null)
+                                                {
+                                                    <span>@car.Make @car.Model <small class="text-muted">(@car.RegistrationNumber)</small></span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Car #@booking.CarId</span>
+                                                }
+                                            </td>
+                                            <td class="small">
+                                                @if (location is not null)
+                                                {
+                                                    <span>@location.BranchName</span>
+                                                }
+                                                else if (booking.LocationId > 0)
+                                                {
+                                                    <span class="text-muted">Location #@booking.LocationId</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">—</span>
+                                                }
+                                            </td>
+                                            <td class="small">
+                                                @booking.StartDate.ToString("dd MMM yyyy") — @booking.EndDate.ToString("dd MMM yyyy")
+                                            </td>
+                                            <td>
+                                                @if (isActive)
+                                                {
+                                                    <span class="badge bg-success">Active</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Completed</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body d-flex flex-column gap-2">
+                    <a href="/cars" class="btn btn-primary text-start">
+                        <i class="bi bi-car-front-fill me-2"></i> Manage Fleet Cars
+                    </a>
+                    <a href="/bookings" class="btn btn-outline-primary text-start">
+                        <i class="bi bi-calendar-plus me-2"></i> Create / View Bookings
+                    </a>
+                    <a href="/locations" class="btn btn-outline-secondary text-start">
+                        <i class="bi bi-geo-alt-fill me-2"></i> Browse Rental Locations
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
-    
+    private List<Car> _cars = [];
+    private List<Booking> _bookings = [];
+    private List<Location> _locations = [];
+    private bool _isLoading = true;
+    private string? _errorMessage;
+
+    private int AvailableCarsCount => _cars.Count(c => c.Available);
+    private int UnavailableCarsCount => _cars.Count(c => !c.Available);
+    private int ActiveBookingsCount => _bookings.Count(b => b.EndDate.Date >= DateTime.Today);
+    private List<Booking> RecentBookings => _bookings
+        .OrderByDescending(b => b.StartDate)
+        .Take(5)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadDashboardAsync();
+    }
+
+    private async Task LoadDashboardAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        var carsTask = CarService.GetCarsAsync();
+        var bookingsTask = BookingService.GetAllAsync();
+        var locationsTask = LocationService.GetAllAsync();
+
+        await Task.WhenAll(carsTask, bookingsTask, locationsTask);
+
+        _cars = await carsTask;
+        _bookings = await bookingsTask;
+        _locations = await locationsTask;
+
+        var errors = new[] { CarService.LastError, BookingService.LastError, LocationService.LastError }
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .ToList();
+
+        if (errors.Count > 0)
+        {
+            _errorMessage = string.Join(" ", errors);
+        }
+
+        _isLoading = false;
+    }
 }

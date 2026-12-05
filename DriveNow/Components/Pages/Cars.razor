@@ -1,5 +1,386 @@
-<h3>Cars</h3>
+@page "/cars"
+@inject AuthService AuthService
+@inject CarService CarService
+@inject NavigationManager Navigation
+
+<PageTitle>Cars - DriveNow</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Fleet Cars</h2>
+        <p class="text-muted mb-0">Add, edit, filter, and manage rental vehicles.</p>
+    </div>
+    <button type="button" class="btn btn-primary" @onclick="OpenCreateModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Car
+    </button>
+</div>
+
+<AppAlert Title="Error"
+          Message="@errorMessage"
+          Type="danger"
+          OnDismiss="() => errorMessage = null" />
+
+<AppAlert Title="Success"
+          Message="@successMessage"
+          Type="success"
+          OnDismiss="() => successMessage = null" />
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-7">
+                <SearchBox @bind-SearchTerm="searchTerm"
+                           Placeholder="Search by registration, make, model, or fuel type..." />
+            </div>
+            <div class="col-md-5">
+                <select class="form-select" @bind="availabilityFilter">
+                    <option value="all">All Vehicles (@cars.Count)</option>
+                    <option value="available">Available Only (@cars.Count(c => c.Available))</option>
+                    <option value="unavailable">Unavailable Only (@cars.Count(c => !c.Available))</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="text-muted mt-2">Loading fleet vehicles...</p>
+    </div>
+}
+else if (FilteredCars.Count == 0)
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body text-center py-5 text-muted">
+            No matching cars found. Try clearing your search filter or add a new car.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Registration</th>
+                            <th>Make &amp; Model</th>
+                            <th>Year</th>
+                            <th>Fuel</th>
+                            <th>Daily Rate</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var car in FilteredCars)
+                        {
+                            <tr>
+                                <td class="fw-bold">@car.RegistrationNumber</td>
+                                <td>@car.Make @car.Model</td>
+                                <td>@car.Year</td>
+                                <td>@car.FuelType</td>
+                                <td>$@car.DailyRate.ToString("0.00") <span class="text-muted small">/ day</span></td>
+                                <td>
+                                    @if (car.Available)
+                                    {
+                                        <span class="badge bg-success">Available</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Unavailable</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary me-1"
+                                            @onclick="() => OpenEditModal(car)">
+                                        Edit
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => PromptDelete(car)">
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showFormModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(0, 0, 0, 0.5);">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">@(isEditing ? $"Edit Car #{editingCarId}" : "Add New Car")</h5>
+                    <button type="button" class="btn-close" disabled="@isSaving" @onclick="CloseFormModal"></button>
+                </div>
+
+                <EditForm Model="formCar" OnValidSubmit="SaveCarAsync" FormName="CarForm">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <AppAlert Title="Save Error"
+                                  Message="@formErrorMessage"
+                                  Type="danger"
+                                  OnDismiss="() => formErrorMessage = null" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Registration Number</label>
+                                <InputText class="form-control" @bind-Value="formCar.RegistrationNumber" placeholder="e.g. DN-2026-01" />
+                                <ValidationMessage For="@(() => formCar.RegistrationNumber)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Fuel Type</label>
+                                <InputSelect class="form-select" @bind-Value="formCar.FuelType">
+                                    <option value="Petrol">Petrol</option>
+                                    <option value="Diesel">Diesel</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                    <option value="Electric">Electric</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => formCar.FuelType)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Make</label>
+                                <InputText class="form-control" @bind-Value="formCar.Make" placeholder="e.g. Toyota" />
+                                <ValidationMessage For="@(() => formCar.Make)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Model</label>
+                                <InputText class="form-control" @bind-Value="formCar.Model" placeholder="e.g. Corolla" />
+                                <ValidationMessage For="@(() => formCar.Model)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Year</label>
+                                <InputNumber class="form-control" @bind-Value="formCar.Year" />
+                                <ValidationMessage For="@(() => formCar.Year)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Daily Rate ($)</label>
+                                <InputNumber class="form-control" @bind-Value="formCar.DailyRate" />
+                                <ValidationMessage For="@(() => formCar.DailyRate)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <InputCheckbox id="carAvailable" class="form-check-input" @bind-Value="formCar.Available" />
+                                    <label for="carAvailable" class="form-check-label fw-semibold">
+                                        Available for rental
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" disabled="@isSaving" @onclick="CloseFormModal">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                <span>Saving...</span>
+                            }
+                            else
+                            {
+                                <span>@(isEditing ? "Update Car" : "Save Car")</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDeleteModal IsVisible="carToDelete is not null"
+                    Title="Delete Car"
+                    Message="@($"Are you sure you want to delete {carToDelete?.Make} {carToDelete?.Model} ({carToDelete?.RegistrationNumber})?")"
+                    IsDeleting="isDeleting"
+                    OnConfirm="ConfirmDeleteAsync"
+                    OnCancel="CancelDelete" />
 
 @code {
-    
+    private List<Car> cars = [];
+    private bool isLoading = true;
+    private string searchTerm = string.Empty;
+    private string availabilityFilter = "all";
+
+    private string? errorMessage;
+    private string? successMessage;
+    private string? formErrorMessage;
+
+    private bool showFormModal;
+    private bool isEditing;
+    private int editingCarId;
+    private bool isSaving;
+    private Car formCar = new();
+
+    private Car? carToDelete;
+    private bool isDeleting;
+
+    private List<Car> FilteredCars => cars
+        .Where(c => availabilityFilter switch
+        {
+            "available" => c.Available,
+            "unavailable" => !c.Available,
+            _ => true
+        })
+        .Where(c => string.IsNullOrWhiteSpace(searchTerm) ||
+                    c.RegistrationNumber.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.Make.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.Model.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.FuelType.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+        .OrderBy(c => c.Id)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadCarsAsync();
+    }
+
+    private async Task LoadCarsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        cars = await CarService.GetCarsAsync();
+        if (!string.IsNullOrWhiteSpace(CarService.LastError))
+        {
+            errorMessage = CarService.LastError;
+        }
+
+        isLoading = false;
+    }
+
+    private void OpenCreateModal()
+    {
+        isEditing = false;
+        editingCarId = 0;
+        formErrorMessage = null;
+        formCar = new Car
+        {
+            Year = 2025,
+            DailyRate = 50,
+            FuelType = "Petrol",
+            Available = true
+        };
+        showFormModal = true;
+    }
+
+    private void OpenEditModal(Car car)
+    {
+        isEditing = true;
+        editingCarId = car.Id;
+        formErrorMessage = null;
+        formCar = new Car
+        {
+            Id = car.Id,
+            RegistrationNumber = car.RegistrationNumber,
+            Make = car.Make,
+            Model = car.Model,
+            Year = car.Year,
+            DailyRate = car.DailyRate,
+            Available = car.Available,
+            FuelType = car.FuelType
+        };
+        showFormModal = true;
+    }
+
+    private void CloseFormModal()
+    {
+        if (!isSaving)
+        {
+            showFormModal = false;
+            formErrorMessage = null;
+        }
+    }
+
+    private async Task SaveCarAsync()
+    {
+        isSaving = true;
+        formErrorMessage = null;
+
+        var result = isEditing
+            ? await CarService.UpdateAsync(editingCarId, formCar)
+            : await CarService.CreateAsync(formCar);
+
+        isSaving = false;
+
+        if (!result.Success)
+        {
+            formErrorMessage = result.ErrorMessage ?? "Failed to save car.";
+            return;
+        }
+
+        showFormModal = false;
+        successMessage = isEditing
+            ? $"Car '{formCar.RegistrationNumber}' updated successfully."
+            : $"Car '{formCar.RegistrationNumber}' added successfully.";
+
+        await LoadCarsAsync();
+    }
+
+    private void PromptDelete(Car car)
+    {
+        carToDelete = car;
+    }
+
+    private void CancelDelete()
+    {
+        if (!isDeleting)
+        {
+            carToDelete = null;
+        }
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (carToDelete is null)
+        {
+            return;
+        }
+
+        isDeleting = true;
+        errorMessage = null;
+        successMessage = null;
+
+        var target = carToDelete;
+        var result = await CarService.DeleteAsync(target.Id);
+
+        isDeleting = false;
+        carToDelete = null;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage ?? "Failed to delete car.";
+            return;
+        }
+
+        successMessage = $"Car '{target.RegistrationNumber}' deleted successfully.";
+        await LoadCarsAsync();
+    }
 }

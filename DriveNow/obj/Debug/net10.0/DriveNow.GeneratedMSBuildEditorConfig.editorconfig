@@ -42,10 +42,6 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9Cb29raW5ncy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Cars.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9DYXJzLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
 [/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Counter.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9Db3VudGVyLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
@@ -60,10 +56,6 @@ build_metadata.AdditionalFiles.CssScope =
 
 [/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Home.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9Ib21lLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
-[/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Locations.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9Mb2NhdGlvbnMucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
 [/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Login.razor]
@@ -101,3 +93,11 @@ build_metadata.AdditionalFiles.CssScope = b-o0sruj26vz
 [/Users/babu/Documents/DriveNow/DriveNow/Components/Layout/ReconnectModal.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9MYXlvdXQvUmVjb25uZWN0TW9kYWwucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = b-8jzc1ddlao
+
+[/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Cars.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9DYXJzLnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-mcapungibo
+
+[/Users/babu/Documents/DriveNow/DriveNow/Components/Pages/Locations.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50cy9QYWdlcy9Mb2NhdGlvbnMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-t4hezb9iqm

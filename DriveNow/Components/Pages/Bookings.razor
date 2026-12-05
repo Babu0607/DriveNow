@@ -1,5 +1,418 @@
-<h3>Bookings</h3>
+@page "/bookings"
+@inject AuthService AuthService
+@inject BookingService BookingService
+@inject CarService CarService
+@inject LocationService LocationService
+@inject NavigationManager Navigation
+
+<PageTitle>Bookings - DriveNow</PageTitle>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Rental Bookings</h2>
+        <p class="text-muted mb-0">Create reservations, inspect rental periods, and manage bookings.</p>
+    </div>
+    <button type="button" class="btn btn-primary" @onclick="OpenCreateModal">
+        <i class="bi bi-plus-lg me-1"></i> New Booking
+    </button>
+</div>
+
+<AppAlert Title="Error"
+          Message="@errorMessage"
+          Type="danger"
+          OnDismiss="() => errorMessage = null" />
+
+<AppAlert Title="Success"
+          Message="@successMessage"
+          Type="success"
+          OnDismiss="() => successMessage = null" />
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-7">
+                <SearchBox @bind-SearchTerm="searchTerm"
+                           Placeholder="Search by customer name, booking ID, or car..." />
+            </div>
+            <div class="col-md-5">
+                <select class="form-select" @bind="statusFilter">
+                    <option value="all">All Bookings (@bookings.Count)</option>
+                    <option value="active">Active / Upcoming (@bookings.Count(b => b.EndDate.Date >= DateTime.Today))</option>
+                    <option value="completed">Completed (@bookings.Count(b => b.EndDate.Date < DateTime.Today))</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="text-muted mt-2">Loading bookings...</p>
+    </div>
+}
+else if (FilteredBookings.Count == 0)
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body text-center py-5 text-muted">
+            No bookings match your current filter. Click <strong>New Booking</strong> to create a reservation.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Booking #</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Estimated Total</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var booking in FilteredBookings)
+                        {
+                            var car = cars.FirstOrDefault(c => c.Id == booking.CarId);
+                            var days = Math.Max(1, (booking.EndDate.Date - booking.StartDate.Date).Days);
+                            var isActive = booking.EndDate.Date >= DateTime.Today;
+
+                            <tr>
+                                <td class="fw-bold">#@booking.Id</td>
+                                <td>@booking.CustomerName</td>
+                                <td>
+                                    @if (car is not null)
+                                    {
+                                        <div>@car.Make @car.Model</div>
+                                        <small class="text-muted">@car.RegistrationNumber</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Car #@booking.CarId</span>
+                                    }
+                                </td>
+                                <td>@booking.StartDate.ToString("dd MMM yyyy")</td>
+                                <td>@booking.EndDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    @if (car is not null)
+                                    {
+                                        <span class="fw-semibold">$@((days * car.DailyRate).ToString("0.00"))</span>
+                                        <div class="text-muted small">@days @(days == 1 ? "day" : "days") × $@car.DailyRate.ToString("0.00")</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (isActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Completed</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => PromptDelete(booking)">
+                                        Cancel Booking
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showCreateModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background-color: rgba(0, 0, 0, 0.5);">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Create New Booking</h5>
+                    <button type="button" class="btn-close" disabled="@isSaving" @onclick="CloseCreateModal"></button>
+                </div>
+
+                <EditForm Model="newBooking" OnValidSubmit="CreateBookingAsync" FormName="BookingForm">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <AppAlert Title="Booking Error"
+                                  Message="@formErrorMessage"
+                                  Type="danger"
+                                  OnDismiss="() => formErrorMessage = null" />
+
+                        <ValidationSummary class="text-danger small mb-3" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Customer Name</label>
+                                <InputText class="form-control" @bind-Value="newBooking.CustomerName" placeholder="e.g. Jordan Smith" />
+                                <ValidationMessage For="@(() => newBooking.CustomerName)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Select Vehicle</label>
+                                <InputSelect class="form-select" @bind-Value="newBooking.CarId">
+                                    <option value="0">-- Choose a car --</option>
+                                    @foreach (var car in cars)
+                                    {
+                                        <option value="@car.Id">
+                                            @car.Make @car.Model (@car.RegistrationNumber) — $@car.DailyRate.ToString("0.00")/day @(car.Available ? "" : "[Unavailable]")
+                                        </option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => newBooking.CarId)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Rental Location</label>
+                                <InputSelect class="form-select" @bind-Value="newBooking.LocationId">
+                                    <option value="0">-- Choose a location --</option>
+                                    @foreach (var location in locations)
+                                    {
+                                        <option value="@location.Id">
+                                            @location.BranchName (@location.City)
+                                        </option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => newBooking.LocationId)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Start Date</label>
+                                <InputDate class="form-control" @bind-Value="newBooking.StartDate" />
+                                <ValidationMessage For="@(() => newBooking.StartDate)" class="text-danger small" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">End Date</label>
+                                <InputDate class="form-control" @bind-Value="newBooking.EndDate" />
+                                <ValidationMessage For="@(() => newBooking.EndDate)" class="text-danger small" />
+                            </div>
+
+                            @if (SelectedFormCar is not null && newBooking.EndDate.Date > newBooking.StartDate.Date)
+                            {
+                                var previewDays = (newBooking.EndDate.Date - newBooking.StartDate.Date).Days;
+                                var previewTotal = previewDays * SelectedFormCar.DailyRate;
+                                <div class="col-12">
+                                    <div class="alert alert-info mb-0 py-2">
+                                        <strong>Estimated Rental Total:</strong> $@previewTotal.ToString("0.00")
+                                        <span class="small">(@previewDays @(previewDays == 1 ? "day" : "days") at $@SelectedFormCar.DailyRate.ToString("0.00")/day)</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" disabled="@isSaving" @onclick="CloseCreateModal">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                <span>Creating...</span>
+                            }
+                            else
+                            {
+                                <span>Confirm Booking</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+<ConfirmDeleteModal IsVisible="bookingToDelete is not null"
+                    Title="Cancel Booking"
+                    Message="@($"Are you sure you want to cancel Booking #{bookingToDelete?.Id} for {bookingToDelete?.CustomerName}?")"
+                    ConfirmButtonText="Cancel Booking"
+                    IsDeleting="isDeleting"
+                    OnConfirm="ConfirmDeleteAsync"
+                    OnCancel="CancelDelete" />
 
 @code {
-    
+    private List<Booking> bookings = [];
+    private List<Car> cars = [];
+    private List<Location> locations = [];
+    private bool isLoading = true;
+    private string searchTerm = string.Empty;
+    private string statusFilter = "all";
+
+    private string? errorMessage;
+    private string? successMessage;
+    private string? formErrorMessage;
+
+    private bool showCreateModal;
+    private bool isSaving;
+    private Booking newBooking = new();
+
+    private Booking? bookingToDelete;
+    private bool isDeleting;
+
+    private Car? SelectedFormCar => cars.FirstOrDefault(c => c.Id == newBooking.CarId);
+
+    private List<Booking> FilteredBookings => bookings
+        .Where(b => statusFilter switch
+        {
+            "active" => b.EndDate.Date >= DateTime.Today,
+            "completed" => b.EndDate.Date < DateTime.Today,
+            _ => true
+        })
+        .Where(b =>
+        {
+            if (string.IsNullOrWhiteSpace(searchTerm))
+            {
+                return true;
+            }
+
+            var car = cars.FirstOrDefault(c => c.Id == b.CarId);
+            var carLabel = car is null ? string.Empty : $"{car.Make} {car.Model} {car.RegistrationNumber}";
+
+            return b.CustomerName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                   b.Id.ToString().Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                   carLabel.Contains(searchTerm, StringComparison.OrdinalIgnoreCase);
+        })
+        .OrderByDescending(b => b.Id)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!AuthService.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        var bookingsTask = BookingService.GetAllAsync();
+        var carsTask = CarService.GetCarsAsync();
+        var locationsTask = LocationService.GetAllAsync();
+        await Task.WhenAll(bookingsTask, carsTask, locationsTask);
+
+        bookings = await bookingsTask;
+        cars = await carsTask;
+        locations = await locationsTask;
+
+        var errors = new[] { BookingService.LastError, CarService.LastError, LocationService.LastError }
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .ToList();
+
+        if (errors.Count > 0)
+        {
+            errorMessage = string.Join(" ", errors);
+        }
+
+        isLoading = false;
+    }
+
+    private void OpenCreateModal()
+    {
+        formErrorMessage = null;
+        var firstAvailableCar = cars.FirstOrDefault(c => c.Available) ?? cars.FirstOrDefault();
+        newBooking = new Booking
+        {
+            CarId = firstAvailableCar?.Id ?? 0,
+            LocationId = locations.FirstOrDefault()?.Id ?? 0,
+            StartDate = DateTime.Today,
+            EndDate = DateTime.Today.AddDays(1)
+        };
+        showCreateModal = true;
+    }
+
+    private void CloseCreateModal()
+    {
+        if (!isSaving)
+        {
+            showCreateModal = false;
+            formErrorMessage = null;
+        }
+    }
+
+    private async Task CreateBookingAsync()
+    {
+        isSaving = true;
+        formErrorMessage = null;
+
+        var result = await BookingService.CreateAsync(newBooking);
+
+        isSaving = false;
+
+        if (!result.Success)
+        {
+            formErrorMessage = result.ErrorMessage ?? "Could not create booking.";
+            return;
+        }
+
+        showCreateModal = false;
+        successMessage = $"Booking created for '{newBooking.CustomerName}'.";
+        await LoadDataAsync();
+    }
+
+    private void PromptDelete(Booking booking)
+    {
+        bookingToDelete = booking;
+    }
+
+    private void CancelDelete()
+    {
+        if (!isDeleting)
+        {
+            bookingToDelete = null;
+        }
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (bookingToDelete is null)
+        {
+            return;
+        }
+
+        isDeleting = true;
+        errorMessage = null;
+        successMessage = null;
+
+        var target = bookingToDelete;
+        var result = await BookingService.DeleteAsync(target.Id);
+
+        isDeleting = false;
+        bookingToDelete = null;
+
+        if (!result.Success)
+        {
+            errorMessage = result.ErrorMessage ?? "Could not cancel booking.";
+            return;
+        }
+
+        successMessage = $"Booking #{target.Id} for '{target.CustomerName}' cancelled.";
+        await LoadDataAsync();
+    }
 }

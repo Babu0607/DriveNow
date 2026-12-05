@@ -1,0 +1,29 @@
+.location-card[b-t4hezb9iqm] {
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.location-card:hover[b-t4hezb9iqm] {
+    transform: translateY(-2px);
+    box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.08) !important;
+}
+
+.location-card-icon[b-t4hezb9iqm],
+.location-modal-icon[b-t4hezb9iqm] {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+}
+
+.location-empty-icon[b-t4hezb9iqm] {
+    width: 64px;
+    height: 64px;
+}
+
+.location-modal-backdrop[b-t4hezb9iqm] {
+    background-color: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.location-map-frame[b-t4hezb9iqm] {
+    height: 260px;
+}
