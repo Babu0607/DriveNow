@@ -53,3 +53,29 @@ The app connects to three REST API endpoints (`cars`, `bookings`, and `locations
    ```bash
    git clone https://github.com/Babu0607/DriveNow.git
    cd DriveNow
+
+
+## Screenshots
+
+### 1. Login
+![Login Page](screenshots/login-page.png)
+
+### 2. Dashboard
+![Dashboard Page](screenshots/dashboard-page.png)
+
+### 3. Cars
+![All Cars List](screenshots/car-all-list-page.png)
+![Searching Car](screenshots/searching-car.png)
+![Creating New Car](screenshots/creating-new-car.png)
+![Add New Car](screenshots/add-new-car.png)
+![Creating Done Cars Page](screenshots/creating-done-cars-page.png)
+
+### 4. Bookings
+![Rental All Bookings](screenshots/rental-all-bookings.png)
+![Rental Booking Search](screenshots/rental-booking-search.png)
+![Create New Booking](screenshots/create-new-booking.png)
+
+### 5. Locations
+![Searching Rental Locations](screenshots/searching-rental-locations.png)
+![All Locations](screenshots/all-location.png)
+![Location Details](screenshots/location.png)
