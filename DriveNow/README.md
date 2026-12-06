@@ -56,3 +56,17 @@ EditForm, protected routes, and responsive Bootstrap styling.
    ```bash
    git clone [https://github.com/Babu0607/DriveNow.git](https://github.com/Babu0607/DriveNow)
    cd DriveNow
+
+![login page.png](../../../Desktop/login%20page.png)
+![dashboard page.png](../../../Desktop/dashboard%20page.png)
+![car all list page.png](../../../Desktop/car%20all%20list%20page.png)
+![searching car.png](../../../Desktop/searching%20car.png)
+![creating new car.png](../../../Desktop/creating%20new%20car.png)
+![creating done cars page.png](../../../Desktop/creating%20done%20cars%20page.png)
+![add new car.png](../../../Desktop/add%20new%20car.png)
+![rental all bookings.png](../../../Desktop/rental%20all%20bookings.png)
+![create  new booking.png](../../../Desktop/create%20%20new%20booking.png)
+![searching rental locations.png](../../../Desktop/searching%20rental%20locations.png)
+![rental booking search.png](../../../Desktop/rental%20booking%20search.png)
+![Location.png](../../../Desktop/Location.png)
+![all location.png](../../../Desktop/all%20location.png)

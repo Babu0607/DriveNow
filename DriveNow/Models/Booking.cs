@@ -21,11 +21,11 @@ public class Booking : IValidatableObject
     public string CustomerName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Start date is required.")]
-    [JsonPropertyName("pickupDate")]
+    [JsonPropertyName("PickupDate")]
     public DateTime StartDate { get; set; } = DateTime.Today.AddDays(1);
 
     [Required(ErrorMessage = "End date is required.")]
-    [JsonPropertyName("returnDate")]
+    [JsonPropertyName("ReturnDate")]
     public DateTime EndDate { get; set; } = DateTime.Today.AddDays(2);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
